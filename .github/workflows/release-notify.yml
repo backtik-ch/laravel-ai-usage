@@ -4,7 +4,7 @@ on:
     workflow_call:
         secrets:
             webhook_secret:
-                description: Shared secret used to sign the GitHub webhook payload.
+                description: Bearer token for the Backtik n8n release webhook.
                 required: true
 
 permissions:
@@ -18,7 +18,7 @@ jobs:
             # Récupère la release après la mise à jour de ses notes par le workflow appelant.
             - name: Notify backtik
               env:
-                  API_URL: https://notifications.backtik.ch/api/notifications/github/releases
+                  API_URL: https://n8n.backtik.ch/webhook/backtik/github/releases
                   GH_TOKEN: ${{ github.token }}
                   REPOSITORY: ${{ github.repository }}
                   REPOSITORY_URL: ${{ github.event.repository.html_url }}
@@ -51,8 +51,6 @@ jobs:
                       }
                     }')
 
-                  signature="sha256=$(printf '%s' "$payload" | openssl dgst -sha256 -hmac "$WEBHOOK_SECRET" -hex | sed 's/^.* //')"
-
                   curl \
                     --fail \
                     --silent \
@@ -60,6 +58,6 @@ jobs:
                     --request POST \
                     --header "Content-Type: application/json" \
                     --header "X-GitHub-Event: release" \
-                    --header "X-Hub-Signature-256: $signature" \
+                    --header "Authorization: Bearer $WEBHOOK_SECRET" \
                     --data "$payload" \
                     "$API_URL"
